@@ -15,6 +15,16 @@ Without heavy infrastructure like Flink or Kafka Streams, StreamRail achieves tu
 
 Flink / Kafka Streams のような重い基盤を使わず、**単一バイナリ**で tumbling window 集計と閾値アラートを実現します。
 
+## Status / 現状
+
+- Updated: 2026-12-26
+- Stage: v1.0.0 released 2026-08-21. Sliding windows, webhooks and MAX/MIN/AVG came later, untagged. Now docs and CI only.
+- Next: No new features are planned.
+
+- 更新日: 2026-12-26
+- 段階: v1.0.0 を 2026-08-21 に公開した。その後、スライド式の窓、Webhook 通知、最大・最小・平均の集計も入れた。以後は文書と CI の更新だけ。
+- 次にやること: 新しい機能の決まった予定はない。
+
 ## Features / 主な機能
 
 - Ingests events via HTTP `POST /events` (with backpressure when the channel is full)
