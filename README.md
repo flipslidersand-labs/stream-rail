@@ -15,6 +15,17 @@ Without heavy infrastructure like Flink or Kafka Streams, StreamRail achieves tu
 
 Flink / Kafka Streams のような重い基盤を使わず、**単一バイナリ**で tumbling window 集計と閾値アラートを実現します。
 
+## Status / 現状
+
+- Updated / 更新日: 2026-12-27
+- Stage / 段階: HTTP and NATS ingestion, tumbling and sliding windows, and console and webhook notifications are implemented; the latest commit on the default branch is dated 2026-11-23. / HTTP と NATS の受信、tumbling と sliding の窓、コンソールと webhook の通知は実装済み。既定ブランチの最新コミットは 2026-11-23。
+- Next / 次にやること: Stop acknowledging NATS events that have not been persisted, then fix late-event handling when lateness is 0. / 保存できていない NATS イベントを ACK しないようにし、次に lateness が 0 のときの遅延イベントの扱いを直す。
+
+## Analysis / 分析
+
+- [Analysis](docs/analysis.md) (Japanese): guidelines for changes, assessment, and improvements / 改修の指針・観点別の評価・改善点
+- [Metrics](docs/metrics.csv): weekly commits, pull requests, and issues / 週ごとのコミット・PR・Issue など
+
 ## Features / 主な機能
 
 - Ingests events via HTTP `POST /events` (with backpressure when the channel is full)
