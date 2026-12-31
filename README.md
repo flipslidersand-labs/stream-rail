@@ -30,7 +30,7 @@ Flink / Kafka Streams のような重い基盤を使わず、**単一バイナ�
 
 - Ingests events via HTTP `POST /events` (with backpressure when the channel is full)
 - Consumes from NATS JetStream (at-least-once delivery)
-- Tumbling window aggregation — `COUNT` / `SUM`
+- Tumbling / sliding window aggregation — `COUNT` / `SUM` / `MAX` / `MIN` / `AVG`
 - Rule-based pipeline (`rules.yaml`): `filter` → `group_by` on arbitrary fields → aggregate → `HAVING` check → console notification
 - Per-rule window size and `group_by`, with fan-out to multiple aggregation streams
 - Window state persistence via BadgerDB (resumes in-flight aggregations after process restart)
@@ -41,7 +41,7 @@ Flink / Kafka Streams のような重い基盤を使わず、**単一バイナ�
 
 - HTTP `POST /events` でイベント受信（チャネルフル時は backpressure）
 - NATS JetStream からの受信（at-least-once）
-- Tumbling Window（固定時間窓）での集計 — `COUNT` / `SUM`
+- Tumbling / Sliding Window での集計 — `COUNT` / `SUM` / `MAX` / `MIN` / `AVG`
 - ルール（`rules.yaml`）による `filter` → 任意フィールドの `group_by` → 集計 → `HAVING` 判定 → コンソール通知
 - ルールごとに異なる窓サイズと `group_by` を指定し、複数の集計ストリームへ fan-out
 - BadgerDB による窓状態の永続化（プロセス再起動で進行中の集計を resume）
@@ -52,7 +52,7 @@ Flink / Kafka Streams のような重い基盤を使わず、**単一バイナ�
 
 | Area / 領域 | Technology / 技術 |
 |-------------|-------------------|
-| Language / 言語 | Go 1.22 |
+| Language / 言語 | Go 1.25.0 |
 | CLI | `spf13/cobra` |
 | Persistence / 永続化 | `dgraph-io/badger/v4` |
 | Messaging / メッセージング | `nats-io/nats.go`（JetStream） |
@@ -135,11 +135,11 @@ go run ./cmd/streamrail run --window 10s --lateness 30s --threshold 20
 ```yaml
 rules:
   - name: error-by-service-region
-    filter: {field: level, op: eq, value: ERROR}
+    filter: {field: level, eq: ERROR}
     window: {size: 10s}
-    aggregate: {func: COUNT, field: level}
+    aggregate: {func: count}
     group_by: [service, region]
-    having: {op: gt, value: 5}
+    having: {gt: 5}
 ```
 
 ### Prometheus metrics / Prometheus メトリクス
@@ -187,27 +187,36 @@ No environment variables are used. All configuration is done via CLI flags and `
 ## Notes / 注意事項
 
 - When using `--data`, window state and watermark namespaces are separated by window size and `group_by` (e.g. `10s/service`). Resume requires the same window size and `group_by`.
-- Only tumbling windows are supported; notifications go to console only.
+- Tumbling and sliding windows are supported; notifications support console and configured webhooks. Sliding windows currently do not restore BadgerDB state or apply tumbling-window lateness correction.
 - `filter` / `group_by` can reference `service`, `level`, or any key inside the event's `fields`. `SUM` targets numeric fields inside `fields`.
 
 ---
 
 - `--data` を使う場合、窓状態と watermark の名前空間は窓サイズと `group_by`（例 `10s/service`）で分離されます。resume には同じ窓サイズと `group_by` が必要です。
-- 窓は tumbling window、通知先はコンソールのみ対応しています。
+- 窓は tumbling / sliding、通知先はコンソール / 設定した webhook に対応しています。sliding では BadgerDB 状態復元・tumbling の遅延補正は適用されません。
 - `filter` / `group_by` は `service`、`level`、またはイベントの `fields` 内のキーを指定できます。`SUM` の対象は `fields` 内の数値フィールドです。
 
 ## Future Work / 今後の改善予定
 
-- Sliding / Session Window support
-- Notification targets beyond console (Webhook / HTTP notifier)
+- Session Window support
+- Additional notification targets beyond console and webhook
 
 ---
 
-- Sliding / Session Window の追加
-- コンソール以外の通知先の追加（Webhook / HTTP notifier）
+- Session Window の追加
+- コンソール・webhook 以外の通知先の追加
 
 ## License / ライセンス
 
 MIT License — see [LICENSE](LICENSE).
 
 MIT License — [LICENSE](LICENSE) を参照。
+
+
+## 設計判断 / Architecture decisions
+
+[ADR 一覧](docs/adr/README.md) — 設計判断、根拠資料、未決定事項。
+
+## 実装照合（2026-10-11）
+
+`window: {type: sliding, size: 10s, slide: 5s}` で sliding を設定できる。集計は `count` / `sum` / `max` / `min` / `avg`（count 以外は field 必須）。トップレベル `notify` で console / webhook を指定する。根拠: [config.go](internal/rule/config.go)、[engine.go](internal/engine/engine.go)、[main.go](cmd/streamrail/main.go)。README の COUNT / SUM 表記は概念説明で、YAML の値は小文字を使う。

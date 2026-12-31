@@ -20,3 +20,7 @@ Phase 1〜5 は Tumbling Window のみ実装し、Phase 6 以降で Sliding / Se
 ## トレードオフ
 
 - イベントが窓境界をまたいだ場合の分割処理が Sliding より難しくなる（Tumbling では不要）
+
+## 実装照合（2026-10-11）
+
+tumbling を先行する当初の判断・フェーズ計画を上記に残す。現在は [config.go](../../internal/rule/config.go) が sliding を受け付け、[engine.go](../../internal/engine/engine.go) が SlidingManager に接続する。Session Window は確認できない。sliding の処理には tumbling 用の BadgerDB 状態復元・遅延補正が接続されていない。
